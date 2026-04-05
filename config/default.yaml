@@ -1,0 +1,85 @@
+# Rocket League Bot Training Configuration
+# Version: 1.0
+
+training:
+  algorithm: PPO
+  timesteps_per_run: 100_000_000
+  num_envs: 32            # parallel environments via RocketSim
+  learning_rate: 3.0e-4
+  gamma: 0.99
+  clip_range: 0.2
+  batch_size: 4096
+  n_epochs: 10
+  ent_coef: 0.01
+  vf_coef: 0.5
+  max_grad_norm: 0.5
+  gae_lambda: 0.95
+
+  # Checkpointing
+  save_freq: 1_000_000
+  save_path: checkpoints/
+
+  # W&B logging (disable if not logged in)
+  use_wandb: false
+  wandb_project: rl-bot
+  wandb_entity: null  # Set to your W&B username
+
+rewards:
+  # Ball interaction rewards
+  ball_touch: 0.1
+  ball_velocity_toward_goal: 0.3
+  goal_scored: 10.0
+  goal_conceded: -5.0
+  
+  # Boost management
+  boost_pickup: 0.05
+  
+  # Aerial rewards
+  aerial_contact: 0.2
+  
+  # Combat rewards
+  demo: 1.0
+  save: 3.0
+  
+  # Positioning
+  positioning_knn: 0.15
+  
+  # Penalties
+  flip_wasted: -0.1
+  boost_wasted: -0.05
+
+model:
+  # Neural network architecture
+  hidden_sizes: [512, 512, 256]
+  activation: "elu"
+  use_residual: true
+  
+  # LSTM for temporal memory (optional)
+  use_lstm: false
+  lstm_hidden_size: 256
+
+environment:
+  # RLGym environment settings
+  use_rocketsim: true
+  spawn_opponents: true
+  num_opponents: 1
+  num_teammates: 0
+  game_speed: 1.0
+  tick_skip: 8
+  random_resets: true
+  
+  # Observation settings
+  use_advanced_obs: true
+  include_ball_path: false
+
+evaluation:
+  # Evaluation settings
+  num_episodes: 100
+  opponents:
+    - name: "Nexto"
+      skill: 1.0
+    - name: "Necto"
+      skill: 0.8
+  
+  # Human testing
+  enable_human_test: false
