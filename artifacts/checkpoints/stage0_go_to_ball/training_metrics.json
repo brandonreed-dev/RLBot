@@ -1,0 +1,25 @@
+{
+  "run_name": "stage0_go_to_ball",
+  "saved_at": "2026-04-05T09:33:38.959252Z",
+  "history": [
+    {
+      "timesteps": 100000,
+      "time_elapsed_sec": 130.8356614112854,
+      "policy_loss": 171.00074615478516,
+      "value_loss": 85.31921615600587,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.00029992500000000015,
+      "mean_episode_reward": 3832.690398860646,
+      "mean_episode_length": 3982.32,
+      "mean_ball_touches": 0.64,
+      "mean_goals_scored": 0.08,
+      "mean_goals_conceded": 0.12,
+      "reward_components": {
+        "ball_touch": 0.0025482139672987863,
+        "ball_approach": 0.2539821365431328,
+        "player_velocity_toward_ball": 0.3249797595078265,
+        "facing_ball": 0.38563461537772153
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "run_name": "stage0_no_orbit",
+  "saved_at": "2026-04-05T09:43:34.302252Z",
+  "history": [
+    {
+      "timesteps": 100000,
+      "time_elapsed_sec": 132.1290464401245,
+      "policy_loss": 801.3038513183594,
+      "value_loss": 27.297002029418945,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.00029992500000000015,
+      "mean_episode_reward": 869.64182226538,
+      "mean_episode_length": 4020.9583333333335,
+      "mean_ball_touches": 0.4583333333333333,
+      "mean_goals_scored": 0.041666666666666664,
+      "mean_goals_conceded": 0.08333333333333333,
+      "reward_components": {
+        "ball_touch": 0.002506913274493872,
+        "ball_approach": 0.24881991153988736,
+        "player_velocity_toward_ball": 0.3174469050716682,
+        "ball_orbit_penalty": -0.5151199505805409,
+        "facing_ball": 0.15032185380173965
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "run_name": "stage1_go_to_ball",
+  "saved_at": "2026-04-05T08:46:49.709750Z",
+  "history": [
+    {
+      "timesteps": 303104,
+      "time_elapsed_sec": 493.70261907577515,
+      "policy_loss": 187.4496856689453,
+      "value_loss": 11.612748146057129,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.00029992599999999913,
+      "mean_episode_reward": 264.6530637757241,
+      "mean_episode_length": 883.92,
+      "mean_ball_touches": 0.12,
+      "mean_goals_scored": 0.41,
+      "mean_goals_conceded": 0.58,
+      "reward_components": {
+        "ball_touch": 0.00031271677550082755,
+        "ball_approach": 0.06839064507699835,
+        "ball_distance": 0.04699880451432774,
+        "player_velocity_toward_ball": 0.06928791986683716,
+        "facing_ball": 0.11153315104161297,
+        "speed": 0.020615325814749546,
+        "ball_velocity_toward_goal": -0.0038787047338140956,
+        "ball_goal_distance_delta": 0.001966122327209507,
+        "goal": -0.01977898869600015,
+        "boost_pickup": 0.0,
+        "aerial_contact": 0.0,
+        "demo": 0.0,
+        "save": 0.0,
+        "positioning_knn": 0.0,
+        "flip_wasted": 0.0,
+        "boost_wasted": 0.0
+      }
+    }
+  ]
+}

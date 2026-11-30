@@ -17,10 +17,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import torch
 import numpy as np
 
-from training.environment import make_env, DummyEnv
-from training.ppo import PPOTrainer, build_trainer
+from training.environment import make_env
+from training.ppo import build_trainer
 from rewards.combined import build_reward_from_dict
-from models.actor_critic import build_model
 
 
 def parse_args():
@@ -126,24 +125,16 @@ def main():
     
     # Create environment
     print("Creating environment...")
-    try:
-        env = make_env(config, reward_fn=reward_fn)
-        # Check if RLGym environment was actually created
-        if env.env is None:
-            print("RLGym environment not available, using dummy environment for testing...")
-            env = DummyEnv()
-        else:
-            print(f"Environment created successfully")
-        print(f"  Observation dim: {env.observation_dim}")
-        print(f"  Action dim: {env.action_dim}")
-    except RuntimeError as e:
-        print(f"Warning: {e}")
-        print("Using dummy environment for testing...")
-        env = DummyEnv()
+    env = make_env(config, reward_fn=reward_fn)
+    print("Environment created successfully")
+    print(f"  Backend: {env.backend_name}")
+    print(f"  Observation dim: {env.observation_dim}")
+    print(f"  Action dim: {env.action_dim}")
     
     # Update config with environment dimensions
     config["input_dim"] = env.observation_dim
     config["action_dim"] = env.action_dim
+    config["num_actions"] = env.num_actions
     
     # Build trainer
     print("Building PPO trainer...")
@@ -169,7 +160,12 @@ def main():
         checkpoint_dir = os.path.join(config["training"].get("save_path", "checkpoints/"), args.run_name)
         os.makedirs(checkpoint_dir, exist_ok=True)
         interrupt_path = os.path.join(checkpoint_dir, "interrupted.pt")
-        trainer.save(interrupt_path)
+        trainer.save(
+            interrupt_path,
+            run_name=args.run_name,
+            obs_dim=env.observation_dim,
+            action_dim=env.action_dim,
+        )
         print(f"Saved interrupted checkpoint to: {interrupt_path}")
     finally:
         env.close()

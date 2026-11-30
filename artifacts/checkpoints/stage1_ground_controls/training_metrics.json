@@ -1,0 +1,37 @@
+{
+  "run_name": "stage1_ground_controls",
+  "saved_at": "2026-04-05T09:03:34.859117Z",
+  "history": [
+    {
+      "timesteps": 303104,
+      "time_elapsed_sec": 495.7834303379059,
+      "policy_loss": 3361.5855712890625,
+      "value_loss": 5.703485202789307,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.00029992599999999913,
+      "mean_episode_reward": 154.79809926371237,
+      "mean_episode_length": 790.46,
+      "mean_ball_touches": 0.08,
+      "mean_goals_scored": 0.31,
+      "mean_goals_conceded": 0.68,
+      "reward_components": {
+        "ball_touch": 9.48102903889465e-05,
+        "ball_approach": 0.05736773537148035,
+        "ball_distance": 0.06837302688531832,
+        "player_velocity_toward_ball": 0.010559892452968771,
+        "facing_ball": 0.1211237111259715,
+        "speed": 0.0008631555433013855,
+        "ball_velocity_toward_goal": -0.005242551612745398,
+        "ball_goal_distance_delta": 0.0017267441431196551,
+        "goal": -0.028018402327306045,
+        "boost_pickup": 0.0,
+        "aerial_contact": 0.0,
+        "demo": 0.0,
+        "save": 0.0,
+        "positioning_knn": 0.0,
+        "flip_wasted": 0.0,
+        "boost_wasted": 0.0
+      }
+    }
+  ]
+}

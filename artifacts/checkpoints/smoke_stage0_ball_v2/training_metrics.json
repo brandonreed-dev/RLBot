@@ -1,0 +1,20 @@
+{
+  "run_name": "smoke_stage0_ball_v2",
+  "saved_at": "2026-04-05T09:20:21.870751Z",
+  "history": [
+    {
+      "timesteps": 1024,
+      "time_elapsed_sec": 1.3792316913604736,
+      "policy_loss": 52.72779884338379,
+      "value_loss": 24.69055233001709,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.00029970703124999995,
+      "mean_episode_reward": 0.0,
+      "mean_episode_length": 0.0,
+      "mean_ball_touches": 0.0,
+      "mean_goals_scored": 0.0,
+      "mean_goals_conceded": 0.0,
+      "reward_components": {}
+    }
+  ]
+}

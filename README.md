@@ -45,7 +45,8 @@ rl-bot/
 ├── scripts/                # Utility scripts
 │   ├── train.py            # Training script
 │   └── evaluate.py         # Evaluation script
-├── checkpoints/            # Saved model weights
+├── checkpoints/            # Legacy exploratory checkpoints
+├── artifacts/              # Writable run artifacts (checkpoints, eval JSON)
 ├── replays/                # Replay files for analysis
 ├── requirements.txt        # Python dependencies
 └── README.md               # This file
@@ -109,7 +110,7 @@ Resume from checkpoint:
 python scripts/train.py \
     --config config/default.yaml \
     --run-name v1_base_continued \
-    --checkpoint checkpoints/v1_base/final.pt
+    --checkpoint artifacts/checkpoints/v1_base/final.pt
 ```
 
 ### 4. Evaluation
@@ -118,10 +119,12 @@ Evaluate a trained model:
 
 ```bash
 python scripts/evaluate.py \
-    --checkpoint checkpoints/v1_base/final.pt \
+    --checkpoint artifacts/checkpoints/v1_base/final.pt \
     --episodes 100 \
     --verbose
 ```
+
+Evaluation results are saved to `artifacts/evaluations/` by default.
 
 ### 5. Running in Rocket League
 
@@ -130,6 +133,28 @@ To use the bot in the actual game:
 1. Ensure Rocket League is running
 2. Run the RLBot framework with your bot configuration
 3. The bot will connect and control a car in-game
+
+Quick local option:
+
+```bash
+python bot/standalone.py
+```
+
+That standalone launcher defaults to `bot/rlbot.cfg` and will try to self-spawn through RLBot for local testing. The bot bundle files live in `bot/`:
+
+- `bot/standalone.py` for standalone launching
+- `bot/rlbot.cfg` for RLBot configuration
+- `bot/appearance.cfg` for the in-game loadout
+
+To watch a different model in game, update `model_path` inside `bot/rlbot.cfg`.
+
+If the bot does not automatically appear in RLBot's bot list, load the top-level config file manually:
+
+```text
+RL-Learning-Bot.cfg
+```
+
+RLBot typically does not auto-discover arbitrary repos unless they are inside one of its scanned botpack folders.
 
 ## Configuration
 
@@ -143,6 +168,7 @@ training:
   batch_size: 4096
   gamma: 0.99
   clip_range: 0.2
+  save_path: artifacts/checkpoints/
 
 rewards:
   ball_touch: 0.1
@@ -167,15 +193,19 @@ The reward function is modular, allowing independent tuning of each component:
 
 | Reward Component | Description | Default Weight |
 |-----------------|-------------|----------------|
-| Ball Touch | Reward for ball contact | 0.1 |
-| Ball Velocity Toward Goal | Reward for hitting ball toward opponent goal | 0.3 |
+| Ball Touch | Reward for ball contact | 0.5 |
+| Ball Approach | Reward for reducing distance to the ball | 0.12 |
+| Player Velocity Toward Ball | Reward for moving toward the ball with useful momentum | 0.08 |
+| Facing Ball | Reward for orienting the car toward the ball | 0.04 |
+| Ball Velocity Toward Goal | Reward for hitting ball toward opponent goal | 0.35 |
+| Ball Goal Distance Delta | Reward for moving the ball closer to the opponent goal | 0.18 |
 | Goal Scored | Large reward for scoring | 10.0 |
 | Goal Conceded | Penalty for conceding | -5.0 |
 | Boost Pickup | Reward for collecting boost | 0.05 |
 | Aerial Contact | Reward for aerial touches | 0.2 |
 | Demo | Reward for demolitions | 1.0 |
 | Save | Reward for saves | 3.0 |
-| Positioning | Reward for good positioning | 0.15 |
+| Positioning | Reward for good positioning | 0.08 |
 
 ## Training Pipeline
 
@@ -188,6 +218,12 @@ The training pipeline follows an iterative cycle:
 5. **Repeat**
 
 Target iteration time: **< 30 minutes per cycle**
+
+## Real Baseline Notes
+
+- Training and evaluation now use a real RLGym + RocketSim environment with a shared 28-feature observation contract.
+- The learner controls the primary blue car in a 1v1 match; the opponent is a simple in-environment heuristic chaser used as a baseline adversary.
+- New runs save to `artifacts/checkpoints/` because the legacy `checkpoints/` tree is treated as read-only exploratory history in this workspace.
 
 ## Development Roadmap
 

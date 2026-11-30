@@ -7,9 +7,12 @@ import torch.nn as nn
 import torch.optim as optim
 import numpy as np
 from typing import Dict, Any, Optional, List, Tuple
-from collections import deque
+from collections import defaultdict, deque
 import time
 import os
+from datetime import datetime
+import json
+import shutil
 
 try:
     import wandb
@@ -18,7 +21,6 @@ except ImportError:
     HAS_WANDB = False
 
 from models.actor_critic import ActorCritic, build_model
-
 
 class RolloutBuffer:
     """
@@ -109,6 +111,7 @@ class PPOTrainer:
             self.device = device
         
         self.model = model.to(self.device)
+        self.config = config
         
         # Training hyperparameters
         training_config = config.get("training", {})
@@ -146,6 +149,134 @@ class PPOTrainer:
         self.total_timesteps = 0
         self.episode_rewards = deque(maxlen=100)
         self.episode_lengths = deque(maxlen=100)
+        self.episode_ball_touches = deque(maxlen=100)
+        self.episode_goals_scored = deque(maxlen=100)
+        self.episode_goals_conceded = deque(maxlen=100)
+        self.reward_component_windows = defaultdict(lambda: deque(maxlen=100))
+        self.action_metric_windows = defaultdict(lambda: deque(maxlen=100))
+        self.training_history = []
+        self.current_episode_stats = self._new_episode_stats()
+
+    def _new_episode_stats(self) -> Dict[str, Any]:
+        return {
+            "reward": 0.0,
+            "length": 0,
+            "ball_touches": 0,
+            "goals_scored": 0,
+            "goals_conceded": 0,
+            "reward_breakdown": defaultdict(float),
+            "action_usage": defaultdict(float),
+        }
+
+    def _record_step_stats(
+        self,
+        reward: float,
+        info: Dict[str, Any],
+        effective_action: np.ndarray,
+    ) -> None:
+        self.current_episode_stats["reward"] += float(reward)
+        self.current_episode_stats["length"] += 1
+        self.current_episode_stats["ball_touches"] += int(bool(info.get("ball_touch", False)))
+        self.current_episode_stats["goals_scored"] += int(bool(info.get("goal_scored", False)))
+        self.current_episode_stats["goals_conceded"] += int(bool(info.get("goal_conceded", False)))
+
+        for name, value in info.get("reward_breakdown", {}).items():
+            self.current_episode_stats["reward_breakdown"][name] += float(value)
+
+        effective_action = np.asarray(effective_action, dtype=np.float32)
+        action_usage = self.current_episode_stats["action_usage"]
+        action_usage["effective_throttle_mean"] += float(effective_action[0])
+        action_usage["effective_steer_mean"] += float(effective_action[1])
+        action_usage["effective_abs_steer_mean"] += abs(float(effective_action[1]))
+        action_usage["effective_boost_rate"] += float(effective_action[6] > 0.5)
+        action_usage["left_steer_rate"] += float(effective_action[1] < -0.2)
+        action_usage["right_steer_rate"] += float(effective_action[1] > 0.2)
+        action_usage["straight_rate"] += float(abs(float(effective_action[1])) < 0.05)
+
+    def _finalize_episode_stats(self) -> Dict[str, Any]:
+        reward_breakdown_totals = dict(self.current_episode_stats["reward_breakdown"])
+        action_usage_totals = dict(self.current_episode_stats["action_usage"])
+        episode_length = max(1, int(self.current_episode_stats["length"]))
+        episode_stats = {
+            "reward": float(self.current_episode_stats["reward"]),
+            "length": int(self.current_episode_stats["length"]),
+            "ball_touches": int(self.current_episode_stats["ball_touches"]),
+            "goals_scored": int(self.current_episode_stats["goals_scored"]),
+            "goals_conceded": int(self.current_episode_stats["goals_conceded"]),
+            "reward_breakdown": {
+                name: float(value) / episode_length
+                for name, value in reward_breakdown_totals.items()
+            },
+            "action_usage": {
+                name: float(value) / episode_length
+                for name, value in action_usage_totals.items()
+            },
+        }
+
+        self.episode_rewards.append(episode_stats["reward"])
+        self.episode_lengths.append(episode_stats["length"])
+        self.episode_ball_touches.append(episode_stats["ball_touches"])
+        self.episode_goals_scored.append(episode_stats["goals_scored"])
+        self.episode_goals_conceded.append(episode_stats["goals_conceded"])
+
+        for name, value in episode_stats["reward_breakdown"].items():
+            self.reward_component_windows[name].append(value)
+        for name, value in episode_stats["action_usage"].items():
+            self.action_metric_windows[name].append(value)
+
+        self.current_episode_stats = self._new_episode_stats()
+        return episode_stats
+
+    def _build_training_snapshot(self, metrics: Dict[str, float], elapsed: float) -> Dict[str, Any]:
+        current_length = max(1, int(self.current_episode_stats["length"]))
+        reward_components = {
+            name: float(np.mean(values))
+            for name, values in self.reward_component_windows.items()
+            if values
+        }
+        if not reward_components and self.current_episode_stats["reward_breakdown"]:
+            reward_components = {
+                name: float(value) / current_length
+                for name, value in self.current_episode_stats["reward_breakdown"].items()
+            }
+
+        action_usage = {
+            name: float(np.mean(values))
+            for name, values in self.action_metric_windows.items()
+            if values
+        }
+        if not action_usage and self.current_episode_stats["action_usage"]:
+            action_usage = {
+                name: float(value) / current_length
+                for name, value in self.current_episode_stats["action_usage"].items()
+            }
+
+        snapshot = {
+            "timesteps": int(self.total_timesteps),
+            "time_elapsed_sec": float(elapsed),
+            "policy_loss": float(metrics["policy_loss"]),
+            "value_loss": float(metrics["value_loss"]),
+            "entropy": float(metrics["entropy"]),
+            "learning_rate": float(metrics["learning_rate"]),
+            "mean_episode_reward": float(np.mean(self.episode_rewards)) if self.episode_rewards else 0.0,
+            "mean_episode_length": float(np.mean(self.episode_lengths)) if self.episode_lengths else 0.0,
+            "mean_ball_touches": float(np.mean(self.episode_ball_touches)) if self.episode_ball_touches else 0.0,
+            "mean_goals_scored": float(np.mean(self.episode_goals_scored)) if self.episode_goals_scored else 0.0,
+            "mean_goals_conceded": float(np.mean(self.episode_goals_conceded)) if self.episode_goals_conceded else 0.0,
+            "reward_components": reward_components,
+            "action_usage": action_usage,
+        }
+        return snapshot
+
+    def _save_training_metrics(self, checkpoint_dir: str) -> None:
+        metrics_path = os.path.join(checkpoint_dir, "training_metrics.json")
+        payload = {
+            "run_name": os.path.basename(checkpoint_dir),
+            "saved_at": datetime.utcnow().isoformat() + "Z",
+            "history": self.training_history,
+        }
+        with open(metrics_path, "w", encoding="utf-8") as f:
+            json.dump(payload, f, indent=2)
     
     def compute_gae(
         self,
@@ -331,15 +462,14 @@ class PPOTrainer:
         
         # Training loop
         obs, _ = env.reset()
-        episode_reward = 0
-        episode_length = 0
         start_time = time.time()
         
         print(f"Starting training for {total_timesteps:,} timesteps...")
         
         while self.total_timesteps < total_timesteps:
             # Collect rollout
-            for _ in range(self.batch_size):
+            rollout_steps = min(self.batch_size, total_timesteps - self.total_timesteps)
+            for _ in range(rollout_steps):
                 # Get action from model
                 with torch.no_grad():
                     obs_tensor = torch.from_numpy(obs).float().unsqueeze(0).to(self.device)
@@ -354,33 +484,41 @@ class PPOTrainer:
                 
                 # Store transition
                 buffer.add(obs, action, reward, value, log_prob, done)
+                self._record_step_stats(
+                    reward,
+                    info,
+                    env.decode_action(action) if hasattr(env, "decode_action") else np.asarray(action, dtype=np.float32),
+                )
                 
                 # Update counters
                 obs = next_obs
-                episode_reward += reward
-                episode_length += 1
                 self.total_timesteps += 1
                 
                 # Episode ended
                 if done:
-                    self.episode_rewards.append(episode_reward)
-                    self.episode_lengths.append(episode_length)
+                    episode_stats = self._finalize_episode_stats()
                     
                     # Log episode stats
                     if self.use_wandb and len(self.episode_rewards) % 10 == 0:
-                        wandb.log({
+                        episode_log = {
                             "episode_reward_mean": np.mean(self.episode_rewards),
                             "episode_length_mean": np.mean(self.episode_lengths),
+                            "episode_ball_touches_mean": np.mean(self.episode_ball_touches) if self.episode_ball_touches else 0.0,
+                            "episode_goals_scored_mean": np.mean(self.episode_goals_scored) if self.episode_goals_scored else 0.0,
+                            "episode_goals_conceded_mean": np.mean(self.episode_goals_conceded) if self.episode_goals_conceded else 0.0,
                             "timesteps": self.total_timesteps,
-                        })
+                        }
+                        for name, value in episode_stats["reward_breakdown"].items():
+                            episode_log[f"reward_component/{name}"] = value
+                        for name, value in episode_stats["action_usage"].items():
+                            episode_log[f"action_usage/{name}"] = value
+                        wandb.log(episode_log)
                     
                     # Reset
                     obs, _ = env.reset()
-                    episode_reward = 0
-                    episode_length = 0
                 
                 # Check if we should update
-                if buffer.size >= self.batch_size:
+                if buffer.size >= self.batch_size or self.total_timesteps >= total_timesteps:
                     break
             
             # PPO update
@@ -389,20 +527,28 @@ class PPOTrainer:
             
             # Log training metrics
             if self.use_wandb:
-                wandb.log({
+                training_log = {
                     "timesteps": self.total_timesteps,
                     "policy_loss": metrics["policy_loss"],
                     "value_loss": metrics["value_loss"],
                     "entropy": metrics["entropy"],
                     "learning_rate": metrics["learning_rate"],
                     "time_elapsed": time.time() - start_time,
-                })
+                }
+                if self.episode_ball_touches:
+                    training_log["mean_ball_touches"] = np.mean(self.episode_ball_touches)
+                    training_log["mean_goals_scored"] = np.mean(self.episode_goals_scored)
+                    training_log["mean_goals_conceded"] = np.mean(self.episode_goals_conceded)
+                wandb.log(training_log)
             
             # Print progress with time estimate
-            if self.total_timesteps % 100_000 == 0:
+            if self.total_timesteps % 10_000 == 0 or self.total_timesteps >= total_timesteps:
                 elapsed = time.time() - start_time
                 fps = self.total_timesteps / elapsed
                 mean_reward = np.mean(self.episode_rewards) if self.episode_rewards else 0
+                mean_touches = np.mean(self.episode_ball_touches) if self.episode_ball_touches else 0
+                mean_goals = np.mean(self.episode_goals_scored) if self.episode_goals_scored else 0
+                mean_conceded = np.mean(self.episode_goals_conceded) if self.episode_goals_conceded else 0
                 
                 # Calculate progress and ETA
                 progress = self.total_timesteps / total_timesteps * 100
@@ -416,41 +562,93 @@ class PPOTrainer:
                 elapsed_hours = int(elapsed // 3600)
                 elapsed_minutes = int((elapsed % 3600) // 60)
                 elapsed_secs = int(elapsed % 60)
+
+                snapshot = self._build_training_snapshot(metrics, elapsed)
+                self.training_history.append(snapshot)
+                top_components = snapshot["reward_components"]
+                action_usage = snapshot["action_usage"]
+                key_component_text = ", ".join(
+                    f"{name}={top_components.get(name, 0.0):.3f}"
+                    for name in [
+                        "state_quality_delta",
+                        "player_quality_delta",
+                        "ball_approach",
+                        "ball_distance",
+                        "player_velocity_toward_ball",
+                        "ball_orbit_penalty",
+                        "turning_rate_penalty",
+                        "turning_without_progress_penalty",
+                        "ball_touch",
+                        "facing_ball",
+                    ]
+                    if name in top_components
+                )
+                action_text = ", ".join(
+                    [
+                        f"left={action_usage.get('left_steer_rate', 0.0):.2f}",
+                        f"right={action_usage.get('right_steer_rate', 0.0):.2f}",
+                        f"straight={action_usage.get('straight_rate', 0.0):.2f}",
+                        f"|steer|={action_usage.get('effective_abs_steer_mean', 0.0):.2f}",
+                        f"thr={action_usage.get('effective_throttle_mean', 0.0):.2f}",
+                        f"boost={action_usage.get('effective_boost_rate', 0.0):.2f}",
+                    ]
+                )
                 
                 print(
                     f"\n{'='*60}\n"
                     f"Progress: {progress:.1f}% ({self.total_timesteps:,}/{total_timesteps:,})\n"
                     f"Elapsed: {elapsed_hours:02d}:{elapsed_minutes:02d}:{elapsed_secs:02d} | "
                     f"ETA: {eta_hours:02d}:{eta_minutes:02d}:{eta_seconds:02d}\n"
-                    f"FPS: {fps:.0f} | Mean Reward: {mean_reward:.2f}\n"
+                    f"FPS: {fps:.0f} | Mean Reward: {mean_reward:.2f} | Touches: {mean_touches:.2f}\n"
+                    f"Goals: {mean_goals:.2f} | Conceded: {mean_conceded:.2f}\n"
                     f"Policy Loss: {metrics['policy_loss']:.4f} | "
                     f"Value Loss: {metrics['value_loss']:.4f}\n"
+                    f"Action Usage: {action_text}\n"
+                    f"Reward Signals: {key_component_text or 'n/a'}\n"
                     f"{'='*60}"
                 )
+                self._save_training_metrics(checkpoint_dir)
             
             # Save checkpoint
             if self.total_timesteps % checkpoint_freq == 0:
                 checkpoint_path = os.path.join(
                     checkpoint_dir, f"checkpoint_{self.total_timesteps}.pt"
                 )
-                self.save(checkpoint_path)
+                self.save(checkpoint_path, run_name=run_name, obs_dim=obs_dim, action_dim=action_dim)
+                self.save(
+                    os.path.join(checkpoint_dir, "latest.pt"),
+                    run_name=run_name,
+                    obs_dim=obs_dim,
+                    action_dim=action_dim,
+                )
+                self._save_training_metrics(checkpoint_dir)
                 print(f"Saved checkpoint: {checkpoint_path}")
         
         # Save final model
         final_path = os.path.join(checkpoint_dir, "final.pt")
-        self.save(final_path)
+        self.save(final_path, run_name=run_name, obs_dim=obs_dim, action_dim=action_dim)
+        latest_dir = os.path.join(self.save_path, "latest")
+        os.makedirs(latest_dir, exist_ok=True)
+        latest_final_path = os.path.join(latest_dir, "final.pt")
+        shutil.copyfile(final_path, latest_final_path)
+        self._save_training_metrics(checkpoint_dir)
         print(f"Training complete! Final model saved to: {final_path}")
         
         # Finish W&B run
         if self.use_wandb:
             wandb.finish()
     
-    def save(self, path: str):
+    def save(self, path: str, run_name: Optional[str] = None, obs_dim: Optional[int] = None, action_dim: Optional[int] = None):
         """Save model checkpoint."""
         torch.save({
             "model_state_dict": self.model.state_dict(),
             "optimizer_state_dict": self.optimizer.state_dict(),
             "total_timesteps": self.total_timesteps,
+            "config": self.config,
+            "run_name": run_name,
+            "observation_dim": obs_dim,
+            "action_dim": action_dim,
+            "saved_at": datetime.utcnow().isoformat() + "Z",
         }, path)
     
     def load(self, path: str):

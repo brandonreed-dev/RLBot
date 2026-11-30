@@ -1,0 +1,37 @@
+{
+  "run_name": "stage07_quality_delta",
+  "saved_at": "2026-04-05T20:51:41.775601Z",
+  "history": [
+    {
+      "timesteps": 100000,
+      "time_elapsed_sec": 157.12215328216553,
+      "policy_loss": 69.6142478942871,
+      "value_loss": 0.21677790582180023,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.00029992500000000015,
+      "mean_episode_reward": 177.53053732825478,
+      "mean_episode_length": 4043.1666666666665,
+      "mean_ball_touches": 0.9166666666666666,
+      "mean_goals_scored": 0.041666666666666664,
+      "mean_goals_conceded": 0.08333333333333333,
+      "reward_components": {
+        "ball_touch": 0.0012739994187526609,
+        "state_quality_delta": -0.00040525745153085726,
+        "player_quality_delta": -0.0009876472177342622,
+        "facing_ball": 0.04366402837479801
+      },
+      "action_usage": {
+        "raw_throttle_mean": -0.7808267059776853,
+        "raw_steer_mean": 0.7804202068452266,
+        "raw_abs_steer_mean": 0.8017555820714,
+        "effective_throttle_mean": 0.4415313574728059,
+        "effective_steer_mean": 0.4467225827971846,
+        "effective_abs_steer_mean": 0.46418344195721967,
+        "effective_boost_rate": 0.0,
+        "left_steer_rate": 0.021080470385789692,
+        "right_steer_rate": 0.9305142080062075,
+        "straight_rate": 0.034815909950931964
+      }
+    }
+  ]
+}

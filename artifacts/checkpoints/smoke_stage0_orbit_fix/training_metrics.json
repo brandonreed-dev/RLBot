@@ -1,0 +1,20 @@
+{
+  "run_name": "smoke_stage0_orbit_fix",
+  "saved_at": "2026-04-05T09:39:31.346559Z",
+  "history": [
+    {
+      "timesteps": 1024,
+      "time_elapsed_sec": 1.3633334636688232,
+      "policy_loss": 24.393164825439452,
+      "value_loss": 17.803466320037842,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.00029970703124999995,
+      "mean_episode_reward": 0.0,
+      "mean_episode_length": 0.0,
+      "mean_ball_touches": 0.0,
+      "mean_goals_scored": 0.0,
+      "mean_goals_conceded": 0.0,
+      "reward_components": {}
+    }
+  ]
+}

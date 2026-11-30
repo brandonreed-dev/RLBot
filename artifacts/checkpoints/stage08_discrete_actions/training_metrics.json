@@ -1,0 +1,34 @@
+{
+  "run_name": "stage08_discrete_actions",
+  "saved_at": "2026-04-05T21:21:59.090816Z",
+  "history": [
+    {
+      "timesteps": 500000,
+      "time_elapsed_sec": 737.6506202220917,
+      "policy_loss": 2.0035347233715584e-06,
+      "value_loss": 0.7749689787626266,
+      "entropy": 1.791759729385376,
+      "learning_rate": 0.00029992620000000137,
+      "mean_episode_reward": 173.45187491036896,
+      "mean_episode_length": 3599.76,
+      "mean_ball_touches": 1.05,
+      "mean_goals_scored": 0.2,
+      "mean_goals_conceded": 0.04,
+      "reward_components": {
+        "ball_touch": 0.005993256647397343,
+        "state_quality_delta": 0.004675614634972735,
+        "player_quality_delta": -0.0021055366876738665,
+        "facing_ball": 0.05364299495520537
+      },
+      "action_usage": {
+        "effective_throttle_mean": 0.6492191470782693,
+        "effective_steer_mean": 0.0005957593470548291,
+        "effective_abs_steer_mean": 0.33367424669187806,
+        "effective_boost_rate": 0.0,
+        "left_steer_rate": 0.33307848734482337,
+        "right_steer_rate": 0.334270006038933,
+        "straight_rate": 0.33265150661624376
+      }
+    }
+  ]
+}

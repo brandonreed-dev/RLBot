@@ -3,7 +3,7 @@
 
 training:
   algorithm: PPO
-  timesteps_per_run: 100_000_000
+  timesteps_per_run: 100_000
   num_envs: 32            # parallel environments via RocketSim
   learning_rate: 3.0e-4
   gamma: 0.99
@@ -17,7 +17,7 @@ training:
 
   # Checkpointing
   save_freq: 1_000_000
-  save_path: checkpoints/
+  save_path: artifacts/checkpoints/
 
   # W&B logging (disable if not logged in)
   use_wandb: false
@@ -25,28 +25,34 @@ training:
   wandb_entity: null  # Set to your W&B username
 
 rewards:
-  # Ball interaction rewards
-  ball_touch: 0.1
-  ball_velocity_toward_goal: 0.3
-  goal_scored: 10.0
-  goal_conceded: -5.0
-  
-  # Boost management
-  boost_pickup: 0.05
-  
-  # Aerial rewards
-  aerial_contact: 0.2
-  
-  # Combat rewards
-  demo: 1.0
-  save: 3.0
-  
-  # Positioning
-  positioning_knn: 0.15
-  
-  # Penalties
-  flip_wasted: -0.1
-  boost_wasted: -0.05
+  # Stage 0.7: Necto-inspired smooth quality deltas.
+  # Reward making the overall state better instead of micromanaging controls.
+  ball_touch: 3.0
+  state_quality_delta: 8.0
+  player_quality_delta: 4.0
+  facing_ball: 0.25
+  ball_approach: 0.0
+  ball_distance: 0.0
+  player_velocity_toward_ball: 0.0
+  ball_orbit_penalty: 0.0
+  turning_rate_penalty: 0.0
+  turning_without_progress_penalty: 0.0
+  speed: 0.0
+
+  # Disable advanced/offensive shaping for now.
+  ball_velocity_toward_goal: 0.0
+  ball_goal_distance_delta: 0.0
+  goal_scored: 0.0
+  goal_conceded: 0.0
+
+  # Keep these off during the first learning stage.
+  boost_pickup: 0.0
+  aerial_contact: 0.0
+  demo: 0.0
+  save: 0.0
+  positioning_knn: 0.0
+  flip_wasted: 0.0
+  boost_wasted: 0.0
 
 model:
   # Neural network architecture
@@ -59,14 +65,16 @@ model:
   lstm_hidden_size: 256
 
 environment:
-  # RLGym environment settings
+  # Foundation environment: make "drive to the ball" the only real task.
   use_rocketsim: true
-  spawn_opponents: true
-  num_opponents: 1
+  spawn_opponents: false
+  num_opponents: 0
   num_teammates: 0
   game_speed: 1.0
   tick_skip: 8
   random_resets: true
+  kickoff_reset_prob: 0.0
+  control_mode: grounded_basic
   
   # Observation settings
   use_advanced_obs: true

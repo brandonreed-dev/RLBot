@@ -20,8 +20,9 @@ import torch
 import numpy as np
 from collections import defaultdict
 
-from training.environment import make_env, DummyEnv
+from training.environment import make_env
 from models.actor_critic import build_model
+from rewards.combined import build_reward_from_dict
 
 
 def parse_args():
@@ -166,11 +167,11 @@ class Evaluator:
                 episode_length += 1
                 
                 # Track stats from info
-                if "goal_scored" in info and info["goal_scored"]:
+                if info.get("goal_scored", False):
                     goals_scored += 1
-                if "goal_conceded" in info and info["goal_conceded"]:
+                if info.get("goal_conceded", False):
                     goals_conceded += 1
-                if "ball_touch" in info and info["ball_touch"]:
+                if info.get("ball_touch", False):
                     ball_touches += 1
                 
                 if render:
@@ -203,14 +204,30 @@ class Evaluator:
         """Get evaluation statistics."""
         stats = {
             "num_episodes": len(self.episode_rewards),
-            "mean_reward": np.mean(self.episode_rewards),
-            "std_reward": np.std(self.episode_rewards),
-            "min_reward": np.min(self.episode_rewards),
-            "max_reward": np.max(self.episode_rewards),
-            "mean_length": np.mean(self.episode_lengths),
-            "mean_goals_scored": np.mean(self.episode_stats["goals_scored"]),
-            "mean_goals_conceded": np.mean(self.episode_stats["goals_conceded"]),
-            "mean_ball_touches": np.mean(self.episode_stats["ball_touches"]),
+            "mean_reward": float(np.mean(self.episode_rewards)),
+            "std_reward": float(np.std(self.episode_rewards)),
+            "min_reward": float(np.min(self.episode_rewards)),
+            "max_reward": float(np.max(self.episode_rewards)),
+            "mean_length": float(np.mean(self.episode_lengths)),
+            "mean_goals_scored": float(np.mean(self.episode_stats["goals_scored"])),
+            "mean_goals_conceded": float(np.mean(self.episode_stats["goals_conceded"])),
+            "mean_ball_touches": float(np.mean(self.episode_stats["ball_touches"])),
+            "episodes": [
+                {
+                    "reward": float(reward),
+                    "length": int(length),
+                    "goals_scored": int(goals),
+                    "goals_conceded": int(conceded),
+                    "ball_touches": int(touches),
+                }
+                for reward, length, goals, conceded, touches in zip(
+                    self.episode_rewards,
+                    self.episode_lengths,
+                    self.episode_stats["goals_scored"],
+                    self.episode_stats["goals_conceded"],
+                    self.episode_stats["ball_touches"],
+                )
+            ],
         }
         
         # Win rate (more goals than conceded)
@@ -218,7 +235,7 @@ class Evaluator:
             1 for s, c in zip(self.episode_stats["goals_scored"], self.episode_stats["goals_conceded"])
             if s > c
         )
-        stats["win_rate"] = wins / len(self.episode_rewards) if self.episode_rewards else 0
+        stats["win_rate"] = wins / len(self.episode_rewards) if self.episode_rewards else 0.0
         
         return stats
 
@@ -230,7 +247,6 @@ def main():
     # Load configuration
     print(f"Loading config from: {args.config}")
     config = load_config(args.config)
-    
     # Set device
     if args.device == "auto":
         device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -240,25 +256,28 @@ def main():
     
     # Create environment
     print("Creating environment...")
-    try:
-        env = make_env(config)
-        print(f"Environment created successfully")
-    except RuntimeError as e:
-        print(f"Warning: {e}")
-        print("Using dummy environment for testing...")
-        env = DummyEnv()
-    
-    # Update config with environment dimensions
-    config["input_dim"] = env.observation_dim
-    config["action_dim"] = env.action_dim
-    
-    # Build model
-    print("Building model...")
-    model = build_model(config)
-    
     # Load checkpoint
     print(f"Loading checkpoint from: {args.checkpoint}")
     checkpoint = torch.load(args.checkpoint, map_location=device)
+    checkpoint_config = checkpoint.get("config", {})
+    if checkpoint_config:
+        config.update(checkpoint_config)
+        if "model" in checkpoint_config and "model" in config:
+            merged_model = dict(config["model"])
+            merged_model.update(checkpoint_config["model"])
+            config["model"] = merged_model
+
+    reward_fn = build_reward_from_dict(config)
+
+    env = make_env(config, reward_fn=reward_fn)
+    print(f"Environment created successfully ({env.backend_name})")
+    config["input_dim"] = env.observation_dim
+    config["action_dim"] = env.action_dim
+    config["num_actions"] = env.num_actions
+
+    # Build model
+    print("Building model...")
+    model = build_model(config)
     model.load_state_dict(checkpoint["model_state_dict"])
     
     # Create evaluator
@@ -276,7 +295,7 @@ def main():
     print("Evaluation Results")
     print("=" * 50)
     print(f"Episodes: {stats['num_episodes']}")
-    print(f"Mean Reward: {stats['mean_reward']:.2f} ± {stats['std_reward']:.2f}")
+    print(f"Mean Reward: {stats['mean_reward']:.2f} +/- {stats['std_reward']:.2f}")
     print(f"Min/Max Reward: {stats['min_reward']:.2f} / {stats['max_reward']:.2f}")
     print(f"Mean Episode Length: {stats['mean_length']:.1f}")
     print(f"Mean Goals Scored: {stats['mean_goals_scored']:.2f}")
@@ -285,17 +304,23 @@ def main():
     print(f"Mean Ball Touches: {stats['mean_ball_touches']:.1f}")
     print("=" * 50 + "\n")
     
-    # Save results
-    if args.output:
-        results = {
-            "checkpoint": args.checkpoint,
-            "opponent": args.opponent,
-            "timestamp": datetime.now().isoformat(),
-            "statistics": stats,
-        }
-        with open(args.output, "w") as f:
-            json.dump(results, f, indent=2)
-        print(f"Results saved to: {args.output}")
+    output_path = args.output
+    if output_path is None:
+        checkpoint_name = os.path.splitext(os.path.basename(args.checkpoint))[0]
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        output_dir = os.path.join("artifacts", "evaluations")
+        os.makedirs(output_dir, exist_ok=True)
+        output_path = os.path.join(output_dir, f"{checkpoint_name}_{timestamp}.json")
+
+    results = {
+        "checkpoint": args.checkpoint,
+        "opponent": args.opponent or "heuristic_chaser",
+        "timestamp": datetime.now().isoformat(),
+        "statistics": stats,
+    }
+    with open(output_path, "w", encoding="utf-8") as f:
+        json.dump(results, f, indent=2)
+    print(f"Results saved to: {output_path}")
     
     env.close()
 

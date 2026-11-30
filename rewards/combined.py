@@ -5,17 +5,42 @@ Combined reward function that aggregates multiple reward components.
 from typing import Dict, Any, Optional, List
 import yaml
 from rewards.base import BaseReward
-from rewards.ball_rewards import BallTouchReward, BallVelocityReward, GoalReward
-from rewards.boost_rewards import BoostPickupReward
+from rewards.ball_rewards import (
+    BallApproachReward,
+    BallPlayerDistanceReward,
+    BallOrbitPenaltyReward,
+    TurningRatePenaltyReward,
+    TurningWithoutProgressPenaltyReward,
+    BallGoalDistanceReward,
+    BallTouchReward,
+    BallVelocityReward,
+    GoalReward,
+    PlayerToBallVelocityReward,
+)
+from rewards.boost_rewards import BoostPickupReward, BoostWastedReward
 from rewards.aerial_rewards import AerialContactReward
 from rewards.combat_rewards import DemoReward, SaveReward
-from rewards.positioning_rewards import PositioningReward
+from rewards.positioning_rewards import (
+    FacingBallReward,
+    FlipWastedReward,
+    PlayerQualityDeltaReward,
+    PositioningReward,
+    SpeedReward,
+    StateQualityDeltaReward,
+)
 
 
 # Registry of available reward functions
 REWARD_REGISTRY = {
     "ball_touch": BallTouchReward,
+    "ball_approach": BallApproachReward,
+    "ball_distance": BallPlayerDistanceReward,
+    "player_velocity_toward_ball": PlayerToBallVelocityReward,
+    "ball_orbit_penalty": BallOrbitPenaltyReward,
+    "turning_rate_penalty": TurningRatePenaltyReward,
+    "turning_without_progress_penalty": TurningWithoutProgressPenaltyReward,
     "ball_velocity_toward_goal": BallVelocityReward,
+    "ball_goal_distance_delta": BallGoalDistanceReward,
     "goal_scored": GoalReward,
     "goal_conceded": GoalReward,  # Alias - handled by GoalReward
     "boost_pickup": BoostPickupReward,
@@ -23,8 +48,12 @@ REWARD_REGISTRY = {
     "demo": DemoReward,
     "save": SaveReward,
     "positioning_knn": PositioningReward,
-    "flip_wasted": PositioningReward,  # Alias - handled by FlipWastedReward
-    "boost_wasted": BoostPickupReward,  # Alias - handled by BoostWastedReward
+    "state_quality_delta": StateQualityDeltaReward,
+    "player_quality_delta": PlayerQualityDeltaReward,
+    "speed": SpeedReward,
+    "facing_ball": FacingBallReward,
+    "flip_wasted": FlipWastedReward,
+    "boost_wasted": BoostWastedReward,
 }
 
 
@@ -73,6 +102,24 @@ class CombinedReward(BaseReward):
             total_reward += reward
         
         return total_reward
+
+    def compute_components(
+        self,
+        state: Dict[str, Any],
+        prev_state: Optional[Dict[str, Any]] = None,
+    ) -> tuple[float, Dict[str, float]]:
+        """
+        Compute the total reward and per-component breakdown in a single pass.
+        """
+        total_reward = 0.0
+        breakdown: Dict[str, float] = {}
+
+        for reward_fn in self.reward_functions:
+            reward = reward_fn(state, prev_state)
+            breakdown[reward_fn.name] = reward
+            total_reward += reward
+
+        return total_reward, breakdown
     
     def reset(self):
         """Reset all reward functions."""
@@ -94,12 +141,7 @@ class CombinedReward(BaseReward):
         Returns:
             Dictionary mapping reward names to values
         """
-        breakdown = {}
-        
-        for reward_fn in self.reward_functions:
-            reward = reward_fn(state, prev_state)
-            breakdown[reward_fn.name] = reward
-        
+        _, breakdown = self.compute_components(state, prev_state)
         return breakdown
     
     def __repr__(self) -> str:
@@ -137,6 +179,9 @@ def build_reward_from_dict(config: dict) -> CombinedReward:
     reward_functions = []
     
     for reward_name, weight in reward_config.items():
+        if abs(float(weight)) <= 1e-12:
+            continue
+
         if reward_name in REWARD_REGISTRY:
             reward_cls = REWARD_REGISTRY[reward_name]
             

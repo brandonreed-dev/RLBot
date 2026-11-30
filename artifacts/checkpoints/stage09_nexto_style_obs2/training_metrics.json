@@ -1,0 +1,34 @@
+{
+  "run_name": "stage09_nexto_style_obs2",
+  "saved_at": "2026-04-05T21:50:34.857036Z",
+  "history": [
+    {
+      "timesteps": 100000,
+      "time_elapsed_sec": 150.65520453453064,
+      "policy_loss": -7.281304647221986e-07,
+      "value_loss": 1.0680687844753265,
+      "entropy": 1.7917596101760864,
+      "learning_rate": 0.00029992500000000015,
+      "mean_episode_reward": 173.61013223411973,
+      "mean_episode_length": 3634.4814814814813,
+      "mean_ball_touches": 1.1111111111111112,
+      "mean_goals_scored": 0.2222222222222222,
+      "mean_goals_conceded": 0.037037037037037035,
+      "reward_components": {
+        "ball_touch": 0.005979568322986778,
+        "state_quality_delta": 0.004823832384466354,
+        "player_quality_delta": -0.0023931408973797883,
+        "facing_ball": 0.05480345403994034
+      },
+      "action_usage": {
+        "effective_throttle_mean": 0.6476205240072745,
+        "effective_steer_mean": 0.0016437210134153018,
+        "effective_abs_steer_mean": 0.33666956937466685,
+        "effective_boost_rate": 0.0,
+        "left_steer_rate": 0.3350258483612517,
+        "right_steer_rate": 0.33831329038808217,
+        "straight_rate": 0.3266608612506662
+      }
+    }
+  ]
+}

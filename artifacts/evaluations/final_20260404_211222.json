@@ -1,0 +1,33 @@
+{
+  "checkpoint": "artifacts/checkpoints/smoke_real_env/final.pt",
+  "opponent": "heuristic_chaser",
+  "timestamp": "2026-04-04T21:12:22.891683",
+  "statistics": {
+    "num_episodes": 2,
+    "mean_reward": -6.716304908040604,
+    "std_reward": 0.20157253445589562,
+    "min_reward": -6.9178774424965,
+    "max_reward": -6.5147323735847085,
+    "mean_length": 84.5,
+    "mean_goals_scored": 0.0,
+    "mean_goals_conceded": 1.0,
+    "mean_ball_touches": 0.0,
+    "episodes": [
+      {
+        "reward": -6.9178774424965,
+        "length": 80,
+        "goals_scored": 0,
+        "goals_conceded": 1,
+        "ball_touches": 0
+      },
+      {
+        "reward": -6.5147323735847085,
+        "length": 89,
+        "goals_scored": 0,
+        "goals_conceded": 1,
+        "ball_touches": 0
+      }
+    ],
+    "win_rate": 0.0
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "run_name": "smoke_stage06_signed_velocity",
+  "saved_at": "2026-04-05T10:30:31.914821Z",
+  "history": [
+    {
+      "timesteps": 1024,
+      "time_elapsed_sec": 1.4672176837921143,
+      "policy_loss": 6.511669635772705,
+      "value_loss": 41.098900604248044,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.00029970703124999995,
+      "mean_episode_reward": 0.0,
+      "mean_episode_length": 0.0,
+      "mean_ball_touches": 0.0,
+      "mean_goals_scored": 0.0,
+      "mean_goals_conceded": 0.0,
+      "reward_components": {
+        "ball_touch": 0.009765625,
+        "player_velocity_toward_ball": -0.029554852303564735,
+        "facing_ball": 0.06988082728639711
+      },
+      "action_usage": {
+        "raw_throttle_mean": 0.02015424233701424,
+        "raw_steer_mean": 0.00630910081572722,
+        "raw_abs_steer_mean": 0.29050862127832033,
+        "effective_throttle_mean": 0.2847201935972521,
+        "effective_steer_mean": 0.004932022318826057,
+        "effective_abs_steer_mean": 0.23993685653840657,
+        "effective_boost_rate": 0.0,
+        "left_steer_rate": 0.0,
+        "right_steer_rate": 0.0,
+        "straight_rate": 0.302734375
+      }
+    }
+  ]
+}

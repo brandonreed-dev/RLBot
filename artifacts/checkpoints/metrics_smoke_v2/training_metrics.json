@@ -1,0 +1,36 @@
+{
+  "run_name": "metrics_smoke_v2",
+  "saved_at": "2026-04-05T07:35:59.140464Z",
+  "history": [
+    {
+      "timesteps": 12288,
+      "time_elapsed_sec": 19.875637531280518,
+      "policy_loss": 55.82600421905518,
+      "value_loss": 3.3395007848739624,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.0002999267578125,
+      "mean_episode_reward": 37.98492746792807,
+      "mean_episode_length": 1216.6,
+      "mean_ball_touches": 0.2,
+      "mean_goals_scored": 0.3,
+      "mean_goals_conceded": 0.7,
+      "reward_components": {
+        "ball_touch": 0.00016063187207094297,
+        "ball_approach": -0.006224129962745212,
+        "player_velocity_toward_ball": -0.003173618499997809,
+        "facing_ball": 0.019860697263534684,
+        "speed": 0.0063556880840953235,
+        "ball_velocity_toward_goal": -0.019071716073575593,
+        "ball_goal_distance_delta": -0.013006469354300776,
+        "goal": -0.024931803817637842,
+        "boost_pickup": 6.297299495574718e-05,
+        "aerial_contact": 0.0,
+        "demo": 0.0,
+        "save": 0.0,
+        "positioning_knn": 0.0167911666098969,
+        "flip_wasted": -0.0038407199387416177,
+        "boost_wasted": 0.0
+      }
+    }
+  ]
+}

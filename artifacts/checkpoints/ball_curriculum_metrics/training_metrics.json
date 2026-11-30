@@ -1,0 +1,36 @@
+{
+  "run_name": "ball_curriculum_metrics",
+  "saved_at": "2026-04-05T08:29:11.734545Z",
+  "history": [
+    {
+      "timesteps": 200704,
+      "time_elapsed_sec": 335.4792799949646,
+      "policy_loss": 991.7563110351563,
+      "value_loss": 4.087551426887512,
+      "entropy": 3.351508855819702,
+      "learning_rate": 0.00029992649999999974,
+      "mean_episode_reward": 31.185432080112328,
+      "mean_episode_length": 885.72,
+      "mean_ball_touches": 0.19,
+      "mean_goals_scored": 0.37,
+      "mean_goals_conceded": 0.6,
+      "reward_components": {
+        "ball_touch": 0.00018456962693202443,
+        "ball_approach": -0.0050710083017864735,
+        "player_velocity_toward_ball": -0.001657927429722964,
+        "facing_ball": 0.021143924659717005,
+        "speed": 0.005567564101337581,
+        "ball_velocity_toward_goal": -0.016968592752763384,
+        "ball_goal_distance_delta": -0.011496165852744947,
+        "goal": -0.01584790472665813,
+        "boost_pickup": 5.219291098821072e-05,
+        "aerial_contact": 2.1957872928176797e-06,
+        "demo": 0.0,
+        "save": 0.0,
+        "positioning_knn": 0.01663045115026673,
+        "flip_wasted": -0.0023747174526796686,
+        "boost_wasted": 0.0
+      }
+    }
+  ]
+}

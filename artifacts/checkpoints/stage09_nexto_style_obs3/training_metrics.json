@@ -1,0 +1,62 @@
+{
+  "run_name": "stage09_nexto_style_obs3",
+  "saved_at": "2026-04-06T00:05:25.345991Z",
+  "history": [
+    {
+      "timesteps": 2560000,
+      "time_elapsed_sec": 3931.194743156433,
+      "policy_loss": -5.575508112087846e-07,
+      "value_loss": 1.7563591480255127,
+      "entropy": 1.7917594909667969,
+      "learning_rate": 0.0002999625000000013,
+      "mean_episode_reward": 175.26047913962336,
+      "mean_episode_length": 3708.74,
+      "mean_ball_touches": 1.09,
+      "mean_goals_scored": 0.15,
+      "mean_goals_conceded": 0.08,
+      "reward_components": {
+        "ball_touch": 0.003776932194792016,
+        "state_quality_delta": 0.0027497587005610303,
+        "player_quality_delta": -0.00180152203425688,
+        "facing_ball": 0.05097047611634667
+      },
+      "action_usage": {
+        "effective_throttle_mean": 0.6512663004502168,
+        "effective_steer_mean": -0.00022627558346326063,
+        "effective_abs_steer_mean": 0.33293702168168793,
+        "effective_boost_rate": 0.0,
+        "left_steer_rate": 0.3331632972651512,
+        "right_steer_rate": 0.33271074609822465,
+        "straight_rate": 0.3341259566366242
+      }
+    },
+    {
+      "timesteps": 5000000,
+      "time_elapsed_sec": 7845.199222803116,
+      "policy_loss": -1.9976478249361662e-08,
+      "value_loss": 1.2503040909767151,
+      "entropy": 1.7917596101760864,
+      "learning_rate": 0.0002999267400000027,
+      "mean_episode_reward": 179.9159424106035,
+      "mean_episode_length": 3750.16,
+      "mean_ball_touches": 1.07,
+      "mean_goals_scored": 0.18,
+      "mean_goals_conceded": 0.04,
+      "reward_components": {
+        "ball_touch": 0.003941134064219335,
+        "state_quality_delta": 0.0035691285207321627,
+        "player_quality_delta": -0.0018217632996357148,
+        "facing_ball": 0.051974890824598746
+      },
+      "action_usage": {
+        "effective_throttle_mean": 0.650492965030452,
+        "effective_steer_mean": -0.0004934158778548812,
+        "effective_abs_steer_mean": 0.33236272216112156,
+        "effective_boost_rate": 0.0,
+        "left_steer_rate": 0.33285613803897646,
+        "right_steer_rate": 0.3318693062832667,
+        "straight_rate": 0.3352745556777568
+      }
+    }
+  ]
+}
